@@ -4,7 +4,12 @@ Changelog
 2.6.4 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- DELIBE-355: The Keycloak synchronization of an institution creates the
+  accounts like the OIDC plugin does at first login. An email that is not a
+  valid Plone member id (for example with an apostrophe) no longer makes the
+  synchronization of the whole institution fail. An account that cannot be
+  created is skipped and logged.
+  [aduchene]
 
 
 2.6.3 (2026-11-20)

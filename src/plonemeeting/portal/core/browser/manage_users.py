@@ -435,8 +435,19 @@ def sync_institution_keycloak_users(institution):
 
         existing_user = acl_users.getUserById(userid)
         if existing_user is None:
+            # Keycloak is the authority on the identity. Create the account
+            # like the OIDC plugin does at first login. Do not use
+            # portal_registration: it refuses some valid emails as member
+            # ids, for example an email with an apostrophe.
             password = registration.generatePassword()
-            registration.addMember(userid, password, ["Member"], properties=properties)
+            try:
+                portal_membership.addMember(userid, password, ["Member"], [], properties=properties)
+            except KeyError:
+                logger.warning(
+                    f"Keycloak SSO sync for {institution.getId()}: cannot create the account {userid}",
+                    exc_info=True,
+                )
+                continue
             created += 1
         else:
             member = portal_membership.getMemberById(userid)
