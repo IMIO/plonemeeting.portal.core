@@ -9,7 +9,11 @@ from plone.app.testing import IntegrationTesting
 from plone.app.testing import PloneSandboxLayer
 from plone.testing.zope import INTEGRATION_TESTING
 from plone.testing.zope import makeTestRequest
+from pathlib import Path
 from plone.testing.zope import WSGI_SERVER
+from pyasn1.codec.der import decoder
+from rfc3161ng import TimeStampResp
+from unittest import mock
 
 import collective.documentgenerator
 import plonemeeting.portal.core
@@ -89,7 +93,12 @@ PLONEMEETING_PORTAL_CORE_ACCEPTANCE_TESTING = FunctionalTesting(
 
 class PlonemeetingPortalDemoLayer(PlonemeetingPortalCoreLayer):
     def setUpPloneSite(self, portal):
-        applyProfile(portal, "plonemeeting.portal.core:demo")
+        # The demo profile publishes publications, and each publication gets a
+        # timestamp. Return a stored response. Do not call the remote service.
+        tsr_path = Path(plonemeeting.portal.core.__file__).parent / "tests/resources/mock_tsr_file.tsr"
+        tsr, _ = decoder.decode(tsr_path.read_bytes(), asn1Spec=TimeStampResp())
+        with mock.patch("rfc3161ng.api.RemoteTimestamper.__call__", return_value=tsr):
+            applyProfile(portal, "plonemeeting.portal.core:demo")
         transaction.commit()
 
 
