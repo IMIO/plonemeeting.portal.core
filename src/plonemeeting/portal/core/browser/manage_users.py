@@ -440,14 +440,14 @@ def sync_institution_keycloak_users(institution):
             # portal_registration: it refuses some valid emails as member
             # ids, for example an email with an apostrophe.
             password = registration.generatePassword()
-            try:
-                portal_membership.addMember(userid, password, ["Member"], [], properties=properties)
-            except KeyError:
+            # PAS returns None when no plugin can add the user, for example
+            # when another account already uses this login.
+            if acl_users._doAddUser(userid, password, ["Member"], []) is None:
                 logger.warning(
-                    f"Keycloak SSO sync for {institution.getId()}: cannot create the account {userid}",
-                    exc_info=True,
+                    f"Keycloak SSO sync for {institution.getId()}: cannot create the account {userid}"
                 )
                 continue
+            portal_membership.getMemberById(userid).setMemberProperties(properties)
             created += 1
         else:
             member = portal_membership.getMemberById(userid)
