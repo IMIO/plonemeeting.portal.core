@@ -117,7 +117,7 @@ class TestVocabularies(PmPortalDemoFunctionalTestCase):
         }
         when(requests).get(
             url,
-            auth=(self.institution.username, self.institution.password),
+            auth=(self.institution.username, self.institution.password.reveal()),
             headers=API_HEADERS,
         ).thenReturn(mock({"status_code": 200, "text": json.dumps(meetings)}))
 
@@ -126,7 +126,7 @@ class TestVocabularies(PmPortalDemoFunctionalTestCase):
         self.assertListEqual(titles, ["Meeting 1", "Meeting 2"])
         verify(requests, times=1).get(
             url,
-            auth=(self.institution.username, self.institution.password),
+            auth=(self.institution.username, self.institution.password.reveal()),
             headers=API_HEADERS,
         )
 
@@ -137,7 +137,7 @@ class TestVocabularies(PmPortalDemoFunctionalTestCase):
         url = get_api_url_for_meetings(self.institution)
         when(requests).get(
             url,
-            auth=(self.institution.username, self.institution.password),
+            auth=(self.institution.username, self.institution.password.reveal()),
             headers=API_HEADERS,
         ).thenReturn(mock({"status_code": 404, "text": ""}))
 
@@ -145,7 +145,7 @@ class TestVocabularies(PmPortalDemoFunctionalTestCase):
         self.assertEqual(len(values), 0)
         verify(requests, times=1).get(
             url,
-            auth=(self.institution.username, self.institution.password),
+            auth=(self.institution.username, self.institution.password.reveal()),
             headers=API_HEADERS,
         )
 

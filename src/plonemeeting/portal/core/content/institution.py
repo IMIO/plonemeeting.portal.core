@@ -4,6 +4,7 @@ from collective.z3cform.datagridfield.datagridfield import DataGridFieldFactory
 from collective.z3cform.datagridfield.row import DictRow
 from copy import deepcopy
 from imio.helpers.content import get_vocab
+from imio.secretfield import SecretField
 from plone import api
 from plone.app.textfield import RichText
 from plone.autoform import directives
@@ -202,7 +203,7 @@ class IInstitution(model.Schema):
 
     username = schema.TextLine(title=_("Username"), required=False)
 
-    password = schema.TextLine(title=_("Password"), required=False)
+    password = SecretField(title=_("Password"), required=False)
 
     meeting_config_id = schema.TextLine(title=_("Meeting config ID"), required=True, default="meeting-config-council")
 
@@ -618,7 +619,7 @@ class Institution(Container):
             if url:
                 logger.info("Fetching {} for {} [Start]".format(attr_name, self.title))
                 try:
-                    response = requests.get(url, auth=(self.username, self.password), headers=API_HEADERS)
+                    response = requests.get(url, auth=(self.username, self.password.reveal()), headers=API_HEADERS)
                     if response.status_code in (200, 201):
                         json = response.json()
                         extra_include_key = "extra_include_{}".format(url_extra_include)

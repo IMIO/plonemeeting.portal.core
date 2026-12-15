@@ -403,7 +403,7 @@ class TestMeetingSynchronization(PmPortalDemoFunctionalTestCase):
 
     def test_response_is_not_200(self):
         when(requests).get(
-            "fake_url", auth=(self.institution.username, self.institution.password), headers=API_HEADERS
+            "fake_url", auth=(self.institution.username, self.institution.password.reveal()), headers=API_HEADERS
         ).thenReturn(mock({"status_code": 500}))
 
         with self.assertRaises(ValueError) as ws_err:

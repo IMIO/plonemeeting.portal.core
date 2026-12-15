@@ -14,7 +14,7 @@ long_description = "\n\n".join(
 )
 setup(
     name="plonemeeting.portal.core",
-    version="2.6.4.dev0",
+    version="2.7.0.dev0",
     description="Plonemeeting decisions publication portal",
     long_description=long_description,
     long_description_content_type="text/x-rst",
@@ -76,6 +76,7 @@ setup(
         "imio.omnia.tinymce",
         "imio.pdfviewer",
         "imio.pyutils",
+        "imio.secretfield",
         "rich",
         "shutup",
         "importlib-metadata"

@@ -27,8 +27,11 @@ import time
 def _call_delib_rest_api(url, institution):  # pragma: no cover
     start_time = time.time()
     logger.info("REST API CALL TO {0}".format(url))
+    if not institution.password:
+        logger.error("No password is stored for %s", institution.title)
+        raise ValueError(_("Web service connection error !"))
     response = requests.get(
-        url, auth=(institution.username, institution.password), headers=API_HEADERS
+        url, auth=(institution.username, institution.password.reveal()), headers=API_HEADERS
     )
 
     if response.status_code != 200:
