@@ -21,9 +21,8 @@ here go upstream — they do **not** belong to the buildout repo.
 - **Content types**: Dexterity
 - **Listings**: `eea.facetednavigation`
 - **Frontend bundle**: webpack + pnpm (see `browser/resources/`)
-- Distributed on PyPI as `plonemeeting.portal.core`; current dev version
-  in `setup.py` (`2.4.2.dev0` at time of writing — single source of
-  truth, do not duplicate elsewhere).
+- Distributed on PyPI as `plonemeeting.portal.core`; the version lives
+  in `setup.py` (single source of truth, do not duplicate elsewhere).
 
 ## Layout
 
@@ -75,14 +74,14 @@ You normally develop this package from the **buildout shell** at the
 repo root (`buildout.pm.portal`), not from inside this directory:
 
 ```bash
-# from /home/aduchene/Projects/iMio/pmportal24_dev
+# from the buildout root
 bin/instance fg                        # run portal at http://localhost:8080
 bin/test                               # runs THIS package's tests by default
 bin/test -t test_publication           # filter by test name
 bin/test -m plonemeeting.portal.core.tests.test_publication
 
 # upgrade steps
-bin/instance run scripts/run_portal_upgrades.py
+bin/instance run scripts/run-upgrades.py
 ```
 
 The `Makefile` here is for **standalone** development of the package
@@ -117,7 +116,7 @@ Two tools, run on demand (no pre-commit, no tox, no CI hooks). Install them
 however you like — `pipx install ruff zpretty`, `uvx`, or your editor.
 
 - **Ruff** for Python — config in `pyproject.toml` `[tool.ruff]`.
-  `line-length = 120` (kept from the old flake8 setting); rules `F,E,W,UP,I`;
+  `line-length = 120`; rules `F,E,W,UP,I`;
   `E501`/`E203` ignored; isort: `from-first`, `no-sections`, one import per
   line, two blank lines after imports.
 - **zpretty** for templates / ZCML / XML (`.pt`, `.zcml`, `.xml`).
@@ -173,12 +172,13 @@ Test-only and CI-only changes get no entry.
 
 ## Dependencies worth knowing
 
+`Products.PloneMeeting` is the **upstream backend**, queried via REST. It
+is not a dependency of this package. Sync logic is centralized in
+`sync_utils.py` and `browser/sync.py`.
+
 These are pulled in as `install_requires` and shape the behavior of the
 package — when something feels magical, it is usually one of them:
 
-- `Products.PloneMeeting` — **upstream backend**, queried via REST. Sync
-  logic is centralized in `sync_utils.py` (~14 KB) and
-  `browser/sync.py` (~19 KB).
 - `collective.timestamp` — eIDAS timestamping of published items.
 - `collective.autopublishing` — scheduled publication workflow
   transitions (used by `behaviors/autopublish.py`).
@@ -193,7 +193,7 @@ package — when something feels magical, it is usually one of them:
   (`imio.migrator.Migrator` is the base of upgrade steps).
 - `imio.omnia.core`, `imio.omnia.assistant`, `imio.omnia.tinymce` —
   AI assistant (TinyMCE integration). Assistant is enabled on
-  `Publication` and `Item` (since 2.4.1).
+  `Publication` and `Item`.
 - `plone.formwidget.hcaptcha` — captcha on the public contact form.
 - `plone.restapi` — used for both consuming PloneMeeting and exposing
   endpoints under `rest/`.
