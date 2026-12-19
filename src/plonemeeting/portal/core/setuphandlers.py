@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from collective.exportimport.import_content import ImportContent
 from imio.helpers.content import richtextval
+from imio.secretfield import Secret
 from plone import api
 from plone.api import content
 from plone.app.contenttypes.interfaces import IPloneAppContenttypesLayer
@@ -207,7 +208,7 @@ def create_demo_content(context):
                 representatives_mappings=institution["representatives_mappings"],
                 plonemeeting_url=institution["plonemeeting_url"],
                 username=institution["username"],
-                password=institution["password"],
+                password=Secret(institution["password"]) if institution["password"] else None,
                 meeting_config_id=institution["meeting_config_id"],
                 meeting_filter_query=institution[
                     "meeting_filter_query"

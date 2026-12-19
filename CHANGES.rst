@@ -1,7 +1,7 @@
 Changelog
 =========
 
-2.6.4 (unreleased)
+2.7.0 (unreleased)
 ------------------
 
 - DELIBE-355: The Keycloak synchronization of an institution creates the
@@ -9,6 +9,12 @@ Changelog
   valid Plone member id (for example with an apostrophe) no longer makes the
   synchronization of the whole institution fail. An account that cannot be
   created is skipped and logged.
+  [aduchene]
+- Make the iA.Délib password of an institution a secret field of the new
+  ``imio.secretfield`` add-on. The edit form and the settings view show only
+  if a password is stored, an empty input keeps the stored password, and the
+  REST API does not return it. The upgrade step to 2700 converts the stored
+  passwords.
   [aduchene]
 
 

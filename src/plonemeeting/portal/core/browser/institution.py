@@ -55,11 +55,6 @@ class InstitutionSettingsView(DefaultView):
         },
     }
 
-    def _update(self):
-        super(InstitutionSettingsView, self)._update()
-        if "password" in self.w:
-            self.w["password"].value = self.context.password and "********************" or "-"
-
     def updateWidgets(self, prefix=None):
         super(InstitutionSettingsView, self).updateWidgets(prefix)
 

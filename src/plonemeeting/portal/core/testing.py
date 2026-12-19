@@ -34,6 +34,7 @@ class PlonemeetingPortalCoreLayer(PloneSandboxLayer):
         import imio.emailkit
         import imio.map.wallonia
         import imio.pdfviewer
+        import imio.secretfield
         import imio.omnia.assistant
         import imio.omnia.core
         import imio.omnia.tinymce
@@ -48,6 +49,7 @@ class PlonemeetingPortalCoreLayer(PloneSandboxLayer):
         self.loadZCML(package=imio.omnia.tinymce)
         self.loadZCML(package=imio.map.wallonia)
         self.loadZCML(package=imio.pdfviewer)
+        self.loadZCML(package=imio.secretfield)
         self.loadZCML(package=pas.plugins.oidc)
         self.loadZCML(package=plonemeeting.portal.core)
 

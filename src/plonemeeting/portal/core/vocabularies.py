@@ -199,9 +199,9 @@ class RemoteMeetingsVocabularyFactory:
     def __call__(self, context):
         institution = context
         url = get_api_url_for_meetings(institution)
-        if not url:
+        if not url or not institution.password:
             return SimpleVocabulary([])
-        response = requests.get(url, auth=(institution.username, institution.password), headers=API_HEADERS)
+        response = requests.get(url, auth=(institution.username, institution.password.reveal()), headers=API_HEADERS)
         if response.status_code != 200:
             return SimpleVocabulary([])
 
