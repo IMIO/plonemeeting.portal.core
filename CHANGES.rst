@@ -4,6 +4,9 @@ Changelog
 2.7.0 (unreleased)
 ------------------
 
+- #93: Point the package metadata and README to the IMIO repository and
+  issue tracker.
+  [Sl33perr]
 - DELIBE-355: The Keycloak synchronization of an institution creates the
   accounts like the OIDC plugin does at first login. An email that is not a
   valid Plone member id (for example with an apostrophe) no longer makes the
