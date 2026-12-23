@@ -40,8 +40,8 @@ This product has been translated into
 Contribute
 ----------
 
-- Issue Tracker: https://github.com/collective/plonemeeting.portal.core/issues
-- Source Code: https://github.com/collective/plonemeeting.portal.core
+- Issue Tracker: https://github.com/IMIO/plonemeeting.portal.core/issues
+- Source Code: https://github.com/IMIO/plonemeeting.portal.core
 
 
 Support
