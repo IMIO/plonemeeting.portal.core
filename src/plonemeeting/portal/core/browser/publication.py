@@ -5,7 +5,9 @@ from plone.app.content.browser.content_status_modify import ContentStatusModifyV
 from plone.dexterity.browser.add import DefaultAddView
 from plone.dexterity.browser.view import DefaultView
 from plone.dexterity.events import EditCancelledEvent
+from plone.dexterity.interfaces import IDexterityFTI
 from plone.memoize.view import memoize
+from plone.namedfile.file import NamedBlobFile
 from plone.namedfile.interfaces import INamedFile
 from plone.protect.interfaces import IDisableCSRFProtection
 from plonemeeting.portal.core import _
@@ -16,9 +18,11 @@ from Products.CMFCore.permissions import ModifyPortalContent
 from Products.CMFCore.utils import _checkPermission
 from Products.Five import BrowserView
 from Products.statusmessages.interfaces import IStatusMessage
-from plone.dexterity.interfaces import IDexterityFTI
+from shutil import copyfileobj
+from urllib.parse import urlencode
 from z3c.form import button
 from z3c.form.interfaces import IDataConverter
+from z3c.form.interfaces import NOT_CHANGED
 from zExceptions import Unauthorized
 from zope.component import getMultiAdapter
 from zope.component import getUtility
@@ -86,18 +90,59 @@ class AddForm(PublicationForm, BaseAddForm):
             return _("Duplicate ${name}", mapping={"name": fti.Title()})
         return super().label
 
-    def updateWidgets(self):
-        super().updateWidgets()
+    @property
+    def action(self):
+        """Keep the source UID when the browser submits the add form."""
+        url = super().action
         duplicate_of = self.request.get("duplicate_of")
         if duplicate_of:
-            original = api.content.get(UID=duplicate_of)
-            if original is not None and original.portal_type == "Publication":
+            return f"{url}?{urlencode({'duplicate_of': duplicate_of})}"
+        return url
+
+    def _duplicated_publication(self):
+        """Use the same folder and permission as the Duplicate action."""
+        uid = self.request.get("duplicate_of")
+        if not uid:
+            return None
+        original = api.content.get(UID=uid)
+        if (
+            original is not None
+            and original.portal_type == "Publication"
+            and original.aq_inner.aq_parent == self.container
+            and _checkPermission(ModifyPortalContent, original)
+        ):
+            return original
+        return None
+
+    def updateWidgets(self):
+        super().updateWidgets()
+        original = self._duplicated_publication()
+        if original is not None:
+            if self.request.method != "POST":
                 self._prefill_from_original(original)
-                return
+            else:
+                # Keep the choice available after an empty replacement. Never overwrite an upload.
+                widget = self.widgets["file"]
+                action = self.request.get(f"{widget.name}.action")
+                upload_id = self.request.get(f"{widget.name}.file_upload_id")
+                if action in ("nochange", "replace") and widget.value is None and not upload_id:
+                    widget.value = original.file
+            return
         self.widgets['text'].value = copy.deepcopy(self.institution.default_publication_text)
         self.widgets['consultation_text'].value = copy.deepcopy(
             self.institution.default_publication_consultation_text
         )
+
+    def create(self, data):
+        # Dexterity skips NOT_CHANGED, but a new publication has no file yet.
+        if self.request.get("duplicate_of") and data.get("file") is NOT_CHANGED:
+            source = self.widgets["file"].value
+            if INamedFile.providedBy(source):
+                pdf = NamedBlobFile(filename=source.filename, contentType=source.contentType)
+                with source.open() as reader, pdf.open("w") as writer:
+                    copyfileobj(reader, writer)
+                data["file"] = pdf
+        return super().create(data)
 
     def _prefill_from_original(self, original):
         """Pre-fill form widgets from an existing publication (duplication flow)."""
