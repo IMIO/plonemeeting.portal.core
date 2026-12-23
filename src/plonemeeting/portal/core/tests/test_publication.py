@@ -97,6 +97,82 @@ class TestPublicationView(PmPortalDemoFunctionalTestCase):
             # Effective date widget should be empty, not the original's date
             self.assertNotEqual(effective_widget.value, str(original.effective_date))
 
+    def _open_duplicate_form(self):
+        self.login_as_admin()
+        original = self.private_publication
+        pdf = Path(__file__).parents[1] / "profiles/demo/data/document.pdf"
+        original.file = NamedBlobFile(data=pdf.read_bytes(), filename="original.pdf", contentType="application/pdf")
+        url = self._object_button_actions(original)["duplicate_publication"]["url"]
+        transaction.commit()
+
+        browser = Browser(self.layer["app"])
+        browser.addHeader("Authorization", f"Basic {PM_ADMIN_USER}:{PM_USER_PASSWORD}")
+        browser.open(url)
+        browser.getControl(name="form.widgets.IBasic.title").value = "Duplicated publication"
+        self.assertEqual(browser.getControl(name="form.widgets.file.action").value, ["nochange"])
+        return browser
+
+    def _upload_replacement(self, browser):
+        browser.getControl(name="form.widgets.file.action").value = ["replace"]
+        browser.getControl(name="form.widgets.file").add_file(
+            self.private_publication.file.data + b"\n", "application/pdf", "replacement.pdf"
+        )
+
+    def _save_duplicate(self, browser):
+        publications = self.institution.publications
+        existing_ids = set(publications.objectIds())
+        source_data = self.private_publication.file.data
+        browser.getControl("Save").click()
+        transaction.begin()
+
+        new_ids = set(publications.objectIds()) - existing_ids
+        self.assertEqual(len(new_ids), 1)
+        duplicate = publications[new_ids.pop()]
+        self.assertEqual(duplicate.title, "Duplicated publication")
+        self.assertEqual(self.private_publication.file.filename, "original.pdf")
+        self.assertEqual(self.private_publication.file.data, source_data)
+        return duplicate
+
+    def test_duplicate_publication_keeps_existing_pdf(self):
+        duplicate = self._save_duplicate(self._open_duplicate_form())
+        source = self.private_publication.file
+        self.assertIsNotNone(duplicate.file)
+        self.assertIsNot(duplicate.file, source)
+        self.assertEqual(duplicate.file.filename, source.filename)
+        self.assertEqual(duplicate.file.contentType, source.contentType)
+        self.assertEqual(duplicate.file.data, source.data)
+
+    def test_duplicate_publication_removes_pdf(self):
+        browser = self._open_duplicate_form()
+        browser.getControl(name="form.widgets.file.action").value = ["remove"]
+        self.assertIsNone(self._save_duplicate(browser).file)
+
+    def test_duplicate_publication_replaces_pdf(self):
+        browser = self._open_duplicate_form()
+        self._upload_replacement(browser)
+        duplicate = self._save_duplicate(browser)
+        self.assertEqual(duplicate.file.filename, "replacement.pdf")
+        self.assertEqual(duplicate.file.data, self.private_publication.file.data + b"\n")
+
+    def test_duplicate_publication_can_keep_pdf_after_empty_upload(self):
+        browser = self._open_duplicate_form()
+        browser.getControl(name="form.widgets.file.action").value = ["replace"]
+        browser.getControl("Save").click()
+        self.assertIn("No file provided.", browser.contents)
+        browser.getControl(name="form.widgets.file.action").value = ["nochange"]
+        duplicate = self._save_duplicate(browser)
+        self.assertEqual(duplicate.file.data, self.private_publication.file.data)
+
+    def test_duplicate_publication_keeps_replacement_after_validation_error(self):
+        browser = self._open_duplicate_form()
+        self._upload_replacement(browser)
+        browser.getControl(name="form.widgets.IBasic.title").value = ""
+        browser.getControl("Save").click()
+        browser.getControl(name="form.widgets.IBasic.title").value = "Duplicated publication"
+        duplicate = self._save_duplicate(browser)
+        self.assertEqual(duplicate.file.filename, "replacement.pdf")
+        self.assertEqual(duplicate.file.data, self.private_publication.file.data + b"\n")
+
     def test_add_form_without_duplicate_of_renders_normally(self):
         self.login_as_publications_manager()
         self.portal.REQUEST.form.pop("duplicate_of", None)
